@@ -20,14 +20,17 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Fetch AC submissions from AtCoder
+      - name: Fetch AC C++ codes with Session
         env:
           ATCODER_USER: "haku_pnt"
+          ATCODER_SESSION: ${{ secrets.ATCODER_SESSION }}
         run: |
           python - << 'EOF'
-          import os, json, time, urllib.request, gzip
+          import os, json, time, urllib.request, gzip, html
 
           user = os.environ["ATCODER_USER"]
+          session = os.environ["ATCODER_SESSION"]
+          
           base_api = "https://" + "kenkoooo.com" + "/atcoder/atcoder-api/v3/user/submissions?user="
           url = base_api + user + "&from_second=0"
           req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip", "User-Agent": "Mozilla/5.0"})
@@ -57,20 +60,25 @@ jobs:
               if not os.path.exists(filepath):
                   sub_url = "https://" + "atcoder.jp" + f"/contests/{contest}/submissions/{sub_id}"
                   try:
-                      sub_req = urllib.request.Request(sub_url, headers={"User-Agent": "Mozilla/5.0"})
-                      html = urllib.request.urlopen(sub_req).read().decode("utf-8")
-                      start = html.find('<pre id="submission-code"')
+                      headers = {
+                          "User-Agent": "Mozilla/5.0",
+                          "Cookie": f"REVEL_SESSION={session}"
+                      }
+                      sub_req = urllib.request.Request(sub_url, headers=headers)
+                      page = urllib.request.urlopen(sub_req).read().decode("utf-8")
+                      start = page.find('<pre id="submission-code"')
                       if start != -1:
-                          start = html.find('>', start) + 1
-                          end = html.find('</pre>', start)
-                          code = html[start:end].replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").replace("&quot;", '"').replace("&#39;", "'")
+                          start = page.find('>', start) + 1
+                          end = page.find('</pre>', start)
+                          code = html.unescape(page[start:end])
                           with open(filepath, "w", encoding="utf-8") as f:
                               f.write(code)
                           count += 1
+                          print(f"Saved: {filepath}")
                           time.sleep(1.5)
                   except Exception as e:
-                      print(f"Skip {problem}: {e}")
-          print(f"Newly saved: {count} files")
+                      print(f"Error {problem}: {e}")
+          print(f"Total newly saved: {count} files")
           EOF
 
       - name: Commit and Push
@@ -78,4 +86,4 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add .
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Sync AtCoder AC submissions" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Sync AtCoder AC source codes" && git push)
