@@ -1,0 +1,31 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+#define rep1(i, n) for(ll i = 0; i < (n); ++i)
+#define rep2(i, n) for(ll i = 1; i <= (n); ++i)
+using p_q = priority_queue<ll>;                               // 降順（大）
+using min_p_q = priority_queue<ll, vector<ll>, greater<ll>>; // 昇順（小）
+
+ll binpow(ll a, ll b, ll m){
+    ll p = a % m;ll ans = 1;
+    rep1(i, 62){
+        ll wari = (1LL << i); 
+        if((b / wari) % 2 == 1) ans = ans*p % m;
+        p = p*p%m;
+    }
+    return ans;
+}
+
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    ll n,m;cin>>n>>m;
+    vector<int>a(n,0);
+    for(int i = 0; i < m%n;i++){
+        a[i]++;
+    }
+    for(ll v : a){
+        cout << v + m/n << endl;
+    }
+}
